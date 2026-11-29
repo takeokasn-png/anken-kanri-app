@@ -7,6 +7,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="案件管理">
 <meta name="theme-color" content="#1e293b">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
 <title>案件管理 - タスク管理表</title>
 <style>
   :root{
@@ -299,6 +301,13 @@
       </div>
       <p class="hint" id="master-status"></p>
       <p class="hint">master.json は端末内にのみ保存され、外部には送信されません。</p>
+      <hr style="border:none;border-top:1px solid var(--line);margin:16px 0 12px">
+      <div class="actions">
+        <button class="btn btn-ghost" onclick="exportBackup()">データ書き出し</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('backup-file').click()">データ読込</button>
+        <input type="file" id="backup-file" accept=".json,application/json" style="display:none" onchange="importBackup(this)">
+      </div>
+      <p class="hint">物件・チェック・やることリストなどをまとめて保存／復元します。書き出したファイルには物件名が入るので、GitHubにはアップしないでください。</p>
     </div>
 
     <div class="panel">
@@ -516,6 +525,45 @@ function clearMaster(){
   if(!confirm('この端末のマスターデータを削除します。よろしいですか？')) return;
   localStorage.removeItem(MASTERKEY);
   loadMasterFromStorage(); fillCodeList(); updateMasterStatus();
+}
+/* ===== バックアップ（端末内の kanken_ データを丸ごと書き出し／読込） ===== */
+function exportBackup(){
+  const data={};
+  for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(k.startsWith('kanken_')) data[k]=localStorage.getItem(k);
+  }
+  const d=new Date(), p=n=>String(n).padStart(2,'0');
+  const name='anken-backup-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'.json';
+  const file=new File([JSON.stringify({app:'kanken',saved:d.toLocaleString('ja-JP'),data})],
+    name,{type:'application/json'});
+  // スマホは共有シートから「ファイルに保存」（ホーム画面アプリでも確実に保存できる）
+  if(matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({files:[file]})){
+    navigator.share({files:[file]}).catch(()=>{});
+    return;
+  }
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(file); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function importBackup(input){
+  const f=input.files && input.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    input.value='';
+    let b=null, count=0;
+    try{
+      b=JSON.parse(r.result);
+      if(b.app!=='kanken' || !b.data) throw 0;
+      count=JSON.parse(b.data.kanken_props_v1||'[]').length;
+    }catch(e){ alert('読み込めませんでした。「データ書き出し」で保存したファイルを選んでください。'); return; }
+    if(!confirm(b.saved+' に保存したデータ（物件'+count+'件）を読み込みます。\nこの端末の今のデータは置き換わります。よろしいですか？')) return;
+    Object.keys(localStorage).filter(k=>k.startsWith('kanken_')).forEach(k=>localStorage.removeItem(k));
+    for(const k in b.data) if(k.startsWith('kanken_')) localStorage.setItem(k,b.data[k]);
+    location.reload();
+  };
+  r.readAsText(f,'utf-8');
 }
 function updateMasterStatus(){
   const el = document.getElementById('master-status'); if(!el) return;
