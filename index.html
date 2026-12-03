@@ -270,7 +270,8 @@
     .sched-bar{gap:6px;}
     .sched-bar .btn{padding:8px 9px;font-size:12px;}
     .list-tbl th,.list-tbl td{padding:6px 4px;font-size:12px;}
-    .sched th.mhead{width:48px;min-width:48px;}
+    /* 月の列は最大表示（例：郵送〆12/12）に合わせた一律幅で固定 */
+    .sched th.mhead,.sched td.mcell{width:70px;min-width:70px;max-width:70px;}
     .sched .pcol{min-width:90px;max-width:100px;padding:5px 6px;}
     .pname{font-size:12px;}
     .chk{min-height:34px;font-size:9px;} /* タップしやすく */
