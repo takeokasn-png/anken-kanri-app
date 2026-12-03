@@ -134,6 +134,10 @@
   .jf-chk{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin:7px 0;cursor:pointer;}
   .jf-chk input{width:20px;height:20px;accent-color:var(--accent);flex:none;}
   .jf-note{font-size:11px;color:var(--sub);line-height:1.5;}
+  .date-reset{font-size:11px;font-weight:700;padding:5px 8px;border:1px solid var(--line);border-radius:6px;
+    background:var(--panel);color:var(--sub);cursor:pointer;white-space:nowrap;line-height:1.1;flex:none;}
+  .date-reset:active{background:var(--soft);}
+  .todo-line1 .date-reset{font-size:10px;padding:3px 6px;}
   .jdl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;
     border-bottom:1px dashed var(--line);font-size:13px;}
   .jdl:last-child{border-bottom:none;}
@@ -275,6 +279,7 @@
     .sched .pcol{min-width:90px;max-width:100px;padding:5px 6px;}
     .pname{font-size:12px;}
     .chk{min-height:34px;font-size:9px;} /* タップしやすく */
+    .jf-row>label{min-width:0;flex-basis:100%;margin-bottom:-3px;} /* 日付欄とリセットを横並びにする */
     .todo-addbar select,.todo-addbar input{font-size:16px;}
     .todo-addbar .ti{min-width:0;flex-basis:100%;}
     .cal-grid{gap:2px;} .cal-dow{gap:2px;}
@@ -294,8 +299,8 @@
   <button id="tab-input" class="active" onclick="show('input')">入力情報</button>
   <button id="tab-sched" onclick="show('sched')">タスク管理表</button>
   <button id="tab-todo" onclick="show('todo')">やることリスト</button>
-  <button id="tab-cal" onclick="show('cal')">カレンダー</button>
   <button id="tab-jusetsu" onclick="show('jusetsu')">重説管理</button>
+  <button id="tab-cal" onclick="show('cal')">カレンダー</button>
   <button id="tab-rule" onclick="show('rule')">タスク基準</button>
 </nav>
 
@@ -417,6 +422,7 @@
           <option value="meeting">集会</option>
         </select>
         <input type="date" id="todo-due" title="期限（任意）">
+        <button type="button" class="date-reset" onmousedown="event.preventDefault()" onclick="document.getElementById('todo-due').value=''">リセット</button>
         <input class="ti" id="todo-in" placeholder="やること内容を入力…" onkeydown="if(event.key==='Enter')addTodo()">
         <select class="ti" id="todo-in-sel" style="display:none">
           <option value="理事会">理事会</option>
@@ -792,7 +798,7 @@ function renderSub(){
   document.getElementById('sub-meta').textContent=
     curYear+'年 ／ '+taskName(t)+' '+st.done+'/'+st.n+(st.all?'（完了'+(doneDateLabel(subCtx.id,subCtx.key)?' '+doneDateLabel(subCtx.id,subCtx.key):'')+'）':'');
   document.getElementById('sub-list').innerHTML=
-    (t.key==='soukai'?jDatesHtml(String(curYear),subCtx.id,'sDateSet','sSameAsSoukai'):'')+
+    (t.key==='soukai'?jDatesHtml(String(curYear),subCtx.id,'sSave','renderSub','sSameAsSoukai'):'')+
     t.sub.map((it,i)=>{
     const on=!!st.arr[i];
     return `<div class="sub-row${on?' on':''}" onclick="toggleSub(${i})">
@@ -831,17 +837,21 @@ function md(s){ const d=parseYMD(s); return (d.getMonth()+1)+'/'+d.getDate(); }
 function fmtMD(s){ if(!s) return ''; return md(s)+'('+'日月火水木金土'[parseYMD(s).getDay()]+(HOLIDAYS[s]?'・祝':'')+')'; }
 /* 期限：{base, byS(総会日で計算中), deliver(交付期限), mail(郵送発送期限・外部なしは null)} */
 function jDeadlines(r,p){
+  // 管理者説明のみ：総会開催日までに配布すればよい（7日ルール・郵送期限なし）
+  if(r.nokanri) return r.soukaiDate?{base:r.soukaiDate, byS:true, deliver:r.soukaiDate, mail:null, nokanri:true}:null;
   const base=r.setsumeiDate||r.soukaiDate; if(!base) return null;
   const deliver=addDays(base,-(JUSETSU_GAP+1));
   let mail=null;
   if(hasOutside(p)){ mail=addDays(deliver,-1); while(isOffDay(mail)) mail=addDays(mail,-1); }
   return {base, byS:!r.setsumeiDate, deliver, mail};
 }
-function jDone(r,p){ return !!r.done || (!!r.postedDate && (!hasOutside(p) || !!r.mailedDate)); }
+function jDone(r,p){ if(r.nokanri) return !!r.done || !!r.postedDate; return !!r.done || (!!r.postedDate && (!hasOutside(p) || !!r.mailedDate)); }
 /* 未完了で次に迫っている期限 {label, date, left} */
 function jNext(r,p){
   if(r.none || jDone(r,p)) return null;
   const dl=jDeadlines(r,p); if(!dl) return null;
+  // 管理者説明のみ：表示だけ（色付け・お知らせはしない＝soft）
+  if(dl.nokanri) return r.postedDate?null:{label:'配布〆',date:dl.deliver,left:daysFromToday(dl.deliver),soft:true};
   if(dl.mail && !r.mailedDate) return {label:'郵送〆',date:dl.mail,left:daysFromToday(dl.mail)};
   if(!r.postedDate) return {label:'投函〆',date:dl.deliver,left:daysFromToday(dl.deliver)};
   return null;
@@ -864,20 +874,34 @@ function jDoneLabel(r){
   return d?md(d):'';
 }
 
+/* 日付欄の変更：iPhoneは空欄の日付欄を開いた瞬間に今日の日付が入って change が走る。
+   その場で画面を描き直すとカレンダーが閉じて今日の日付で確定してしまうため、
+   保存だけ先にして、描き直しは欄から離れた（カレンダーを閉じた）時に行う。 */
+function dateChange(el,save,render){
+  save(el.value);
+  if(document.activeElement===el) el.onblur=()=>{ el.onblur=null; render(); };
+  else render();
+}
+/* 日付欄＋リセット（空欄に戻す）ボタン。saveFnは (項目,値) を保存だけする関数名 */
+function dateField(value,saveFn,field,renderFn){
+  return `<input type="date" value="${esc(value||'')}" onchange="dateChange(this,v=>${saveFn}('${field}',v),${renderFn})">`+
+    `<button type="button" class="date-reset" onmousedown="event.preventDefault()" onclick="${saveFn}('${field}','');${renderFn}()">リセット</button>`;
+}
 /* 日程入力欄（総会モーダルと重説モーダルで共用） */
-function jDatesHtml(year,id,setFn,sameFn){
+function jDatesHtml(year,id,saveFn,renderFn,sameFn){
   const r=jRec(year,id);
   return `<div class="jf-sec"><h4>日程（${year}年）</h4>
     <div class="jf-row"><label>総会開催日</label>
-      <input type="date" value="${esc(r.soukaiDate||'')}" onchange="${setFn}('soukaiDate',this.value)"></div>
+      ${dateField(r.soukaiDate,saveFn,'soukaiDate',renderFn)}</div>
     <div class="jf-row"><label>重要事項説明会日</label>
-      <input type="date" value="${esc(r.setsumeiDate||'')}" onchange="${setFn}('setsumeiDate',this.value)">
+      ${dateField(r.setsumeiDate,saveFn,'setsumeiDate',renderFn)}
       <button class="btn btn-sm btn-ghost" onclick="${sameFn}()">総会と同日</button></div>
     <div class="jf-note">日付が決まったら入力してください（後からでも入力・変更できます）。${
       r.setsumeiDate?'':'説明会日が未入力の間は、総会開催日で期限を計算します。'}</div></div>`;
 }
 /* 総会モーダルからの日程入力 */
-function sDateSet(field,v){ if(!subCtx) return; setJ(curYear,subCtx.id,field,v); renderSub(); }
+function sSave(field,v){ if(subCtx) setJ(curYear,subCtx.id,field,v); }
+function sDateSet(field,v){ if(!subCtx) return; sSave(field,v); renderSub(); }
 function sSameAsSoukai(){
   if(!subCtx) return;
   const r=jRec(String(curYear),subCtx.id);
@@ -897,7 +921,8 @@ function closeJ(){
   jCtx=null; refreshJ();
 }
 function refreshJ(){ renderSched(); renderJBanner(); renderJTable(); renderCal(); }
-function jSet(field,v){ if(!jCtx) return; setJ(jCtx.year,jCtx.id,field,v); renderJ(); }
+function jSave(field,v){ if(jCtx) setJ(jCtx.year,jCtx.id,field,v); }
+function jSet(field,v){ if(!jCtx) return; jSave(field,v); renderJ(); }
 function jSameAsSoukai(){
   const r=jRec(jCtx.year,jCtx.id);
   if(!r.soukaiDate){ alert('先に総会開催日を入力してください'); return; }
@@ -913,15 +938,22 @@ function renderJ(){
   const dl=r.none?null:jDeadlines(r,p), done=jDone(r,p), nx=jNext(r,p);
   document.getElementById('j-title').textContent=propName(id);
   document.getElementById('j-meta').textContent=year+'年 ／ 重要事項説明 '+
-    (r.none?'（この年は重説なし）':done?'（完了）':nx?'（'+nx.label+' '+fmtMD(nx.date)+'・'+leftText(nx.left)+'）':'');
-  let h=jDatesHtml(year,id,'jSet','jSameAsSoukai');
+    (r.none?'（この年は重説なし）':done?'（完了）':r.nokanri?'（管理者説明のみ・総会開催日までに配布）':nx?'（'+nx.label+' '+fmtMD(nx.date)+'・'+leftText(nx.left)+'）':'');
+  let h=jDatesHtml(year,id,'jSave','renderJ','jSameAsSoukai');
   h+=`<div class="jf-sec"><h4>設定</h4>
     <label class="jf-chk"><input type="checkbox" ${r.none?'checked':''} onchange="jSet('none',this.checked)">この年は重説なし</label>
+    <label class="jf-chk"${r.none?' style="opacity:.45"':''}><input type="checkbox" ${r.nokanri?'checked':''} ${r.none?'disabled':''} onchange="jSet('nokanri',this.checked)">この年は管理者説明のみ</label>
+    <div class="jf-note">管理者説明のみの年は、総会開催日までに資料を配布すればよいため、7日前ルール・郵送期限・お知らせ表示はありません。</div>
     <label class="jf-chk"><input type="checkbox" ${out?'checked':''} onchange="jSetOutside(this.checked)">外部区分所有者あり（郵送する）</label>
     <div class="jf-note">外部区分所有者の有無は物件ごとの設定で、全ての年に共通です。</div></div>`;
   if(!r.none){
     h+=`<div class="jf-sec"><h4>期限</h4>`;
-    if(!dl){
+    if(r.nokanri){
+      h+= dl
+        ? `<div class="jdl"><span>配布期限（管理者説明のみ）</span><span><b>総会開催日 ${fmtMD(dl.deliver)}</b> まで</span></div>`
+        : `<div class="jf-note">管理者説明のみ：総会開催日までに配布してください（総会開催日を入力すると表示します）。</div>`;
+      h+=`<div class="jdl"><span>郵送発送期限</span><span class="jbadge none">管理者説明のみ・期限なし</span></div>`;
+    }else if(!dl){
       h+=`<div class="jf-note">総会開催日か重要事項説明会日を入力すると、期限を自動で計算します。</div>`;
     }else{
       h+=`<div class="jdl"><span>${dl.byS?'総会日（説明会日として計算）':'重要事項説明会日'}</span><b>${fmtMD(dl.base)}</b></div>
@@ -935,17 +967,17 @@ function renderJ(){
     h+=`</div><div class="jf-sec"><h4>記録</h4>
       <label class="jf-chk"><input type="checkbox" ${r.printed?'checked':''} onchange="jSet('printed',this.checked)">重説資料 印刷依頼済み</label>
       <div class="jf-row"><label>投函日（在住者）</label>
-        <input type="date" value="${esc(r.postedDate||'')}" onchange="jSet('postedDate',this.value)">
+        ${dateField(r.postedDate,'jSave','postedDate','renderJ')}
         ${dl?judgeBadge(r.postedDate,dl.deliver):''}</div>`;
     if(out){
       h+=`<div class="jf-row"><label>郵送発送日（外部）</label>
-          <input type="date" value="${esc(r.mailedDate||'')}" onchange="jSet('mailedDate',this.value)">
-          ${dl?judgeBadge(r.mailedDate,dl.mail):''}</div>
+          ${dateField(r.mailedDate,'jSave','mailedDate','renderJ')}
+          ${dl&&dl.mail?judgeBadge(r.mailedDate,dl.mail):''}</div>
         <div class="jf-row"><label>郵送方法</label>
           <select onchange="jSet('mailMethod',this.value)"><option value="">—</option>${
             MAIL_METHODS.map(m=>`<option${r.mailMethod===m?' selected':''}>${m}</option>`).join('')}</select></div>`;
     }
-    h+=`<div class="jf-note">${out?'投函日と郵送発送日':'投函日'}を入力すると「重説完了」になります。</div>`;
+    h+=`<div class="jf-note">${r.nokanri?'投函日を入力すると「重説完了」になります（管理者説明のみのため郵送発送日は記録のみ）。':(out?'投函日と郵送発送日':'投函日')+'を入力すると「重説完了」になります。'}</div>`;
     if(r.done) h+=`<div class="jf-row"><span class="jbadge wait">以前の記録または全選択で完了扱い</span>
       <button class="btn btn-sm btn-ghost" onclick="jSet('done',false)">完了扱いを取り消す</button></div>`;
     h+=`</div>`;
@@ -962,14 +994,14 @@ function jAlerts(){
     for(const y in jdata){
       const r=jdata[y][id]; if(!r) continue;
       const nx=jNext(r,p);
-      if(nx && nx.left<=JUSETSU_WARN_DAYS && nx.left>=-JUSETSU_OVER_DAYS)
+      if(nx && !nx.soft && nx.left<=JUSETSU_WARN_DAYS && nx.left>=-JUSETSU_OVER_DAYS)
         list.push({u:urgency(nx.left), tag:nx.label+' '+fmtMD(nx.date), sub:leftText(nx.left), name:p.name, id, year:y, sort:nx.left});
     }
     const m=+p.meeting; if(!m) return;
     for(const y of [ty,ty+1]){
       const diff=(y-ty)*12+(m-tm); if(diff<0||diff>2) continue;
       const r=jRec(String(y),id);
-      if(!r.none && !jDone(r,p) && !r.soukaiDate && !r.setsumeiDate)
+      if(!r.none && !r.nokanri && !jDone(r,p) && !r.soukaiDate && !r.setsumeiDate)
         list.push({u:'info', tag:'総会日未入力', sub:y+'年'+m+'月の総会', name:p.name, id, year:String(y), sort:1000+diff});
     }
   });
@@ -995,6 +1027,8 @@ function renderJTable(){
     const id=pid(p), r=jRec(y,id), out=hasOutside(p), dl=r.none?null:jDeadlines(r,p), nx=jNext(r,p);
     const state = r.none ? '<span class="jbadge none">重説なし</span>'
       : jDone(r,p) ? '<span class="jbadge ok">完了</span>'
+      : nx&&nx.soft ? `<span class="jbadge wait">管理者説明のみ・総会まで</span>`
+      : r.nokanri ? `<span class="jbadge wait">管理者説明のみ（総会日未入力）</span>`
       : nx ? `<span class="jbadge ${urgency(nx.left)==='over'||urgency(nx.left)==='red'?'ng':urgency(nx.left)==='yel'?'yel':'wait'}">${nx.label} ${leftText(nx.left)}</span>`
       : `<span class="jbadge wait">日程未入力（総会${p.meeting||'—'}月）</span>`;
     const dash='—';
@@ -1005,8 +1039,8 @@ function renderJTable(){
       <td>${dl?'<b>'+fmtMD(dl.deliver)+'</b>':dash}</td>
       <td>${r.postedDate?fmtMD(r.postedDate)+' '+(dl?judgeBadge(r.postedDate,dl.deliver):''):dash}</td>
       <td>${out?'あり':'なし'}</td>
-      <td>${!out?'不要':dl?'<b>'+fmtMD(dl.mail)+'</b>':dash}</td>
-      <td>${!out?dash:r.mailedDate?fmtMD(r.mailedDate)+' '+(dl?judgeBadge(r.mailedDate,dl.mail):'')+(r.mailMethod?' '+esc(r.mailMethod):''):dash}</td>
+      <td>${!out?'不要':r.nokanri?'期限なし':dl?'<b>'+fmtMD(dl.mail)+'</b>':dash}</td>
+      <td>${!out?dash:r.mailedDate?fmtMD(r.mailedDate)+' '+(dl&&dl.mail?judgeBadge(r.mailedDate,dl.mail):'')+(r.mailMethod?' '+esc(r.mailMethod):''):dash}</td>
       <td>${state}</td></tr>`;
   }).join('');
 }
@@ -1025,6 +1059,7 @@ function jEventsByDate(){
       const dl=jDeadlines(r,p); if(!dl) continue;
       const done=jDone(r,p);
       if(dl.mail){ const d=done||!!r.mailedDate; add(dl.mail,{cls:'jev',t:'重説 郵送〆',id,y,done:d,near:!d&&daysFromToday(dl.mail)<=3}); }
+      if(dl.nokanri) continue; // 管理者説明のみ：期限は総会日そのもの（総会として表示済み）
       const d=done||!!r.postedDate;
       add(dl.deliver,{cls:'jev',t:'重説 投函〆',id,y,done:d,near:!d&&daysFromToday(dl.deliver)<=3});
     }
@@ -1247,7 +1282,7 @@ function renderSched(){
           const nx=jNext(r,p);
           if(nx){
             const u=urgency(nx.left);
-            if(u) cls+=' j-'+u;
+            if(u && !nx.soft) cls+=' j-'+u;
             else if(r.printed||r.postedDate||r.mailedDate){ cls+=' prog'; style=`background:${hex2mid(t.color)};color:${t.color};border:1px solid ${t.color}`; }
             mark=`<span class="jd">${nx.label}${md(nx.date)}</span>`;
           }
@@ -1306,7 +1341,8 @@ function renderTodos(){
             <option value="low"${it.pri==='low'?' selected':''}>低</option>
             <option value="meeting"${it.pri==='meeting'?' selected':''}>集会</option>
           </select>
-          <input type="date" class="todo-due-edit" value="${esc(it.due||'')}" onchange="changeDue('${jsq(id)}',${j},this.value)">
+          <input type="date" class="todo-due-edit" value="${esc(it.due||'')}" onchange="dateChange(this,v=>changeDue('${jsq(id)}',${j},v),renderTodos)">${
+            it.due?`<button type="button" class="date-reset" onmousedown="event.preventDefault()" onclick="changeDue('${jsq(id)}',${j},'');renderTodos()">リセット</button>`:''}
           <button class="mini del" onclick="delTodo('${jsq(id)}',${j})">×</button>
         </div>
         <div class="todo-txt" onclick="toggleTodo('${jsq(id)}',${j})">${esc(it.t)}</div>
