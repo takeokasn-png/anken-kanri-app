@@ -116,6 +116,45 @@
   .sub-row.on .sub-box{background:#2563eb;border-color:#2563eb;}
   .sub-txt{font-size:13px;line-height:1.3;color:var(--ink);}
   .sub-note{display:block;font-size:11px;color:#b91c1c;font-weight:700;margin-top:2px;}
+  /* ===== 重要事項説明（期限の色分け・入力フォーム・上部のお知らせ） ===== */
+  .chk.jmk .mk{opacity:1;}
+  .chk .mk .jd{font-size:9px;font-weight:700;white-space:nowrap;}
+  .chk.j-yel{background:#fef3c7 !important;color:#92400e !important;border:1px solid #f59e0b !important;}
+  .chk.j-red{background:#dc2626 !important;color:#fff !important;border:1px solid #dc2626 !important;}
+  .chk.j-over{background:#dc2626 !important;color:#fff !important;border:1px solid #7f1d1d !important;
+    animation:jpulse 1.2s ease-in-out infinite;}
+  .chk.j-none{background:var(--thbg) !important;color:var(--sub) !important;border:1px dashed var(--line) !important;}
+  @keyframes jpulse{50%{opacity:.55;}}
+  .jf-sec{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;background:var(--bg);}
+  .jf-sec h4{margin:0 0 6px;font-size:13px;color:var(--sub);}
+  .jf-row{display:flex;align-items:center;gap:8px;margin:7px 0;flex-wrap:wrap;}
+  .jf-row>label{min-width:128px;font-size:13px;font-weight:700;}
+  .jf-row input[type=date],.jf-row select{padding:6px 8px;border:1px solid var(--line);border-radius:7px;
+    background:var(--panel);color:var(--ink);font-size:16px;}
+  .jf-chk{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin:7px 0;cursor:pointer;}
+  .jf-chk input{width:20px;height:20px;accent-color:var(--accent);flex:none;}
+  .jf-note{font-size:11px;color:var(--sub);line-height:1.5;}
+  .jdl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;
+    border-bottom:1px dashed var(--line);font-size:13px;}
+  .jdl:last-child{border-bottom:none;}
+  .jdl b{font-size:14px;}
+  .jbadge{display:inline-block;font-size:11px;font-weight:700;border-radius:5px;padding:2px 7px;color:#fff;white-space:nowrap;}
+  .jbadge.ok{background:#059669;} .jbadge.ng{background:#dc2626;} .jbadge.yel{background:#d97706;}
+  .jbadge.wait{background:#64748b;} .jbadge.none{background:#94a3b8;}
+  .jbanner{border:1px solid #f59e0b;background:#fffbeb;border-radius:12px;padding:12px 14px;margin-bottom:16px;}
+  body.dark .jbanner{background:#3a2a0a;border-color:#b45309;}
+  .jbanner h3{margin:0 0 8px;font-size:14px;color:#92400e;}
+  body.dark .jbanner h3{color:#fcd34d;}
+  .jb-list{display:flex;flex-direction:column;gap:6px;}
+  .jb-item{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 10px;border-radius:8px;
+    background:var(--panel);border:1px solid var(--line);cursor:pointer;font-size:13px;}
+  .jb-item.over{border-color:#dc2626;}
+  .jb-name{font-weight:700;}
+  .jb-sub{color:var(--sub);font-size:12px;}
+  .j-tbl td{white-space:nowrap;}
+  .j-tbl tbody tr{cursor:pointer;}
+  .j-tbl tbody tr:hover{background:var(--soft);}
+  @media (prefers-reduced-motion:reduce){ .chk.j-over{animation:none;} }
   .reorder{display:flex;gap:3px;margin-top:4px;}
   .mini{border:1px solid var(--line);background:var(--panel);color:var(--sub);
     border-radius:5px;font-size:11px;line-height:1;padding:2px 5px;cursor:pointer;font-weight:700;}
@@ -195,6 +234,8 @@
     color:#fff;word-break:break-word;}
   .cal-ev.pri-high{background:#dc2626;} .cal-ev.pri-mid{background:#d97706;} .cal-ev.pri-low{background:#0891b2;}
   .cal-ev.pri-meeting{background:#7c3aed;}
+  .cal-ev.jev{background:#059669;cursor:pointer;} .cal-ev.jev-s{background:#2563eb;cursor:pointer;}
+  .cal-ev.jev.near{background:#dc2626;}
   .cal-ev.done{opacity:.5;text-decoration:line-through;}
   .cal-ev .cev-prop{display:block;font-size:9px;opacity:.85;}
   .show-chk{width:20px;height:20px;cursor:pointer;accent-color:var(--accent);}
@@ -253,6 +294,7 @@
   <button id="tab-sched" onclick="show('sched')">タスク管理表</button>
   <button id="tab-todo" onclick="show('todo')">やることリスト</button>
   <button id="tab-cal" onclick="show('cal')">カレンダー</button>
+  <button id="tab-jusetsu" onclick="show('jusetsu')">重説管理</button>
   <button id="tab-rule" onclick="show('rule')">タスク基準</button>
 </nav>
 
@@ -265,7 +307,7 @@
       <div class="form-grid">
         <div class="field">
           <label>① マンションコード <span class="muted">(入力で②〜⑥を自動表示)</span></label>
-          <input id="f-code" type="text" placeholder="例：2321" list="code-list" oninput="autofillByCode()">
+          <input id="f-code" type="text" inputmode="numeric" placeholder="例：2321" list="code-list" oninput="autofillByCode()">
           <datalist id="code-list"></datalist>
         </div>
         <div class="field">
@@ -287,6 +329,13 @@
         <div class="field">
           <label>⑥ 契約満了月</label>
           <select id="f-expire"></select>
+        </div>
+        <div class="field">
+          <label>⑦ 外部区分所有者 <span class="muted">(重説の郵送)</span></label>
+          <select id="f-outside">
+            <option value="1">あり（郵送する）</option>
+            <option value="0">なし（全員在住・投函のみ）</option>
+          </select>
         </div>
       </div>
       <div class="actions">
@@ -315,7 +364,7 @@
       <table class="list-tbl">
         <thead>
           <tr><th>No</th><th>反映</th><th>コード</th><th>マンション名</th><th>戸数</th>
-          <th>決算月</th><th>総会月</th><th>契約満了月</th><th>操作</th></tr>
+          <th>決算月</th><th>総会月</th><th>契約満了月</th><th>外部区分所有者</th><th>操作</th></tr>
         </thead>
         <tbody id="list-body"></tbody>
       </table>
@@ -324,6 +373,8 @@
 
   <!-- ============ スケジュールページ ============ -->
   <section id="page-sched" style="display:none">
+    <!-- 重要事項説明の期限が近い物件・総会日の未入力（該当があるときだけ表示） -->
+    <div id="jbanner"></div>
     <div class="panel">
       <h2>タスク管理表（12ヶ月）</h2>
       <div class="sched-bar">
@@ -346,7 +397,7 @@
         </table>
       </div>
       <div class="legend" id="legend" style="margin-top:12px"></div>
-      <p class="hint" style="margin-top:10px">各マスをタップするたびに進捗が段階的に進みます（例：委託契約書→契約書変更申請中→…→完了→未着手に戻る）。<b>総会はタップすると9項目のチェックリストが開き、全部チェックで総会完了になります。</b>進捗は西暦年ごとに記録されます。</p>
+      <p class="hint" style="margin-top:10px">各マスをタップするたびに進捗が段階的に進みます（例：委託契約書→契約書変更申請中→…→完了→未着手に戻る）。<b>総会はタップすると9項目のチェックリストが開き、全部チェックで総会完了になります。</b><b>重説資料はタップすると総会日・説明会日の入力と、交付期限・郵送期限の確認、投函日・発送日の記録ができます。</b>進捗は西暦年ごとに記録されます。</p>
 
     </div>
   </section>
@@ -389,9 +440,11 @@
           <span><i class="pri-mid"></i>中</span>
           <span><i class="pri-low"></i>低</span>
           <span><i class="pri-meeting"></i>集会</span>
+          <span><i style="background:#2563eb"></i>総会・説明会</span>
+          <span><i style="background:#059669"></i>重説の期限</span>
         </div>
       </div>
-      <p class="hint">やることリストで期限を設定した項目が、その日付に表示されます。</p>
+      <p class="hint">やることリストで期限を設定した項目と、重説管理の総会日・説明会日・投函〆・郵送〆が表示されます（期限まで3日以内で未完了の〆は赤）。</p>
       <div class="cal-nav">
         <button class="btn btn-sm btn-ghost" onclick="changeCalMonth(-1)">◀ 前月</button>
         <span id="cal-label" class="cal-label"></span>
@@ -403,6 +456,26 @@
         <div class="dow">水</div><div class="dow">木</div><div class="dow">金</div><div class="dow sat">土</div>
       </div>
       <div id="cal-grid" class="cal-grid"></div>
+    </div>
+  </section>
+
+  <!-- ============ 重要事項説明 管理ページ ============ -->
+  <section id="page-jusetsu" style="display:none">
+    <div class="panel">
+      <h2>重要事項説明 管理</h2>
+      <p class="hint">交付期限＝説明会日（未入力なら総会日）の8日前（間に7日空ける）。郵送発送期限＝交付期限の前日（土日祝なら前の平日）。行をタップすると、日付の入力と投函・発送の記録ができます。</p>
+      <div class="year-nav">
+        <button class="btn btn-sm btn-ghost" onclick="changeYear(-1)">◀ 前年</button>
+        <span id="j-year-label" class="year-label"></span>
+        <button class="btn btn-sm btn-ghost" onclick="changeYear(1)">翌年 ▶</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="list-tbl j-tbl">
+          <thead><tr><th>No</th><th>マンション</th><th>総会日</th><th>説明会日</th><th>交付期限</th>
+            <th>投函日</th><th>外部</th><th>郵送発送期限</th><th>発送日</th><th>状態</th></tr></thead>
+          <tbody id="j-body"></tbody>
+        </table>
+      </div>
     </div>
   </section>
 
@@ -428,6 +501,20 @@
     <div class="modal-body"><div id="sub-list"></div></div>
     <div class="modal-foot">
       <button class="btn btn-primary" style="width:100%" onclick="closeSub()">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- 重要事項説明のモーダル（日程・期限・投函／郵送の記録） -->
+<div class="modal" id="j-modal" onclick="if(event.target===this)closeJ()">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <h3 id="j-title"></h3>
+      <div class="mmeta" id="j-meta"></div>
+    </div>
+    <div class="modal-body"><div id="j-body-modal"></div></div>
+    <div class="modal-foot">
+      <button class="btn btn-primary" style="width:100%" onclick="closeJ()">閉じる</button>
     </div>
   </div>
 </div>
@@ -467,8 +554,8 @@ const TASKS = [
     stages:['総会','総会完了'], sub:SOUKAI_ITEMS},
   {key:'soukaishiryo', base:'meeting', off:0, rule:'総会と同月',     color:'#0284c7',
     stages:['総会資料','総会資料印刷依頼','総会資料配布完了']},
-  {key:'jusetsu',  base:'meeting', off:0,  rule:'総会と同月',        color:'#059669',
-    stages:['重説資料','重説資料印刷依頼','重説資料配布完了']},
+  {key:'jusetsu',  base:'meeting', off:0,  rule:'総会と同月（タップで総会日・説明会日を入力すると交付期限・郵送期限を自動計算）', color:'#059669',
+    stages:['重説資料','重説完了'], jusetsu:true},
   {key:'rijikai',  base:'meeting', off:-1, rule:'総会の前月',        color:'#7c3aed',
     stages:['決算理事会','決算理事会完了']},
   {key:'rijicho',  base:'meeting', off:-1, rule:'総会の前月（決算理事会と同時）', color:'#c026d3',
@@ -582,6 +669,11 @@ let props  = JSON.parse(localStorage.getItem(STORE)  || '[]');
 let checks = JSON.parse(localStorage.getItem(CHECKS) || '{}'); // { year:{ id:{ key:stageIndex } } }
 let todos  = JSON.parse(localStorage.getItem(TODOS)  || '{}'); // { id:[ {t,done,pri} ] }
 let doneDates = JSON.parse(localStorage.getItem(DONEDATES) || '{}'); // { year:{ id:{ key:'YYYY-MM-DD' } } } 完了にした日
+/* 重要事項説明の日程と記録（年ごと）
+   { year:{ id:{ soukaiDate, setsumeiDate, none, printed, postedDate, mailedDate, mailMethod, done } } }
+   done は以前の3段階の「配布完了」や全選択で完了扱いにしたもの */
+const JUSETSU='kanken_jusetsu_v1';
+let jdata = JSON.parse(localStorage.getItem(JUSETSU) || '{}');
 let editIdx=-1, editMode=false;
 let curYear = +localStorage.getItem(YEARSEL) || new Date().getFullYear();
 
@@ -591,8 +683,8 @@ let curYear = +localStorage.getItem(YEARSEL) || new Date().getFullYear();
   for(const a in checks) for(const b in checks[a]){
     const lvl=checks[a][b];
     if(lvl===true){ const t=TASKS.find(x=>x.key===b);
-      // 総会は旧3段階の「完了」=2 にして、下の (b2) で9項目すべてチェック済みへ移行させる
-      checks[a][b]= t&&t.sub ? 2 : t&&t.stages ? t.stages.length-1 : 1; }
+      // 総会・重説は旧3段階の「完了」=2 にして、下の (b2)(b3) で新しい形式へ移行させる
+      checks[a][b]= t&&(t.sub||t.jusetsu) ? 2 : t&&t.stages ? t.stages.length-1 : 1; }
   }
   // (b) 年スコープ化：旧フラット形式 { id:{key:idx} } を当年配下へ移動
   const top=Object.keys(checks);
@@ -608,6 +700,12 @@ let curYear = +localStorage.getItem(YEARSEL) || new Date().getFullYear();
       if(rec.soukai>=2) rec[subKey('soukai')]=SOUKAI_ITEMS.map(()=>true);
       else if(rec.soukai===1) rec[subKey('soukai')]=SOUKAI_ITEMS.map((_,i)=>i===0);
       delete rec.soukai;
+    }
+    // (b3) 旧3段階の重説（重説資料→印刷依頼→配布完了）を重説管理の記録へ移行
+    if('jusetsu' in rec){
+      if(rec.jusetsu>=1) setJ(y,id,'printed',true);
+      if(rec.jusetsu>=2) setJ(y,id,'done',true);
+      delete rec.jusetsu;
     }
   }
   localStorage.setItem(CHECKS, JSON.stringify(checks));
@@ -669,7 +767,7 @@ function openSub(id, key){
 }
 function closeSub(){
   document.getElementById('sub-modal').style.display='none';
-  subCtx=null; renderSched();
+  subCtx=null; refreshJ();
 }
 function toggleSub(i){
   if(!subCtx) return;
@@ -692,7 +790,9 @@ function renderSub(){
   document.getElementById('sub-title').textContent=propName(subCtx.id);
   document.getElementById('sub-meta').textContent=
     curYear+'年 ／ '+taskName(t)+' '+st.done+'/'+st.n+(st.all?'（完了'+(doneDateLabel(subCtx.id,subCtx.key)?' '+doneDateLabel(subCtx.id,subCtx.key):'')+'）':'');
-  document.getElementById('sub-list').innerHTML=t.sub.map((it,i)=>{
+  document.getElementById('sub-list').innerHTML=
+    (t.key==='soukai'?jDatesHtml(String(curYear),subCtx.id,'sDateSet','sSameAsSoukai'):'')+
+    t.sub.map((it,i)=>{
     const on=!!st.arr[i];
     return `<div class="sub-row${on?' on':''}" onclick="toggleSub(${i})">
       <span class="sub-box">${on?'✓':''}</span>
@@ -701,10 +801,241 @@ function renderSub(){
   }).join('');
 }
 
+/* ===== 重要事項説明（適正化法：説明会の日との間に7日空けて交付） =====
+   交付期限 = 説明会日（未入力なら総会日）の8日前。投函・郵送の到着ともこの日まで。
+   郵送発送期限 = 交付期限の前日。土日祝にあたる場合はその前の平日。 */
+const JUSETSU_GAP=7;          // 説明会日との間に空ける日数
+const JUSETSU_WARN_DAYS=14;   // 期限がこの日数以内になったら上部のお知らせに出す
+const JUSETSU_OVER_DAYS=60;   // 期限超過のお知らせを出し続ける日数
+const MAIL_METHODS=['普通郵便','特定記録郵便','簡易書留','レターパック','その他'];
+function persistJ(){ localStorage.setItem(JUSETSU, JSON.stringify(jdata)); }
+function jRec(year,id){ return (jdata[year]&&jdata[year][id])||{}; }
+function setJ(year,id,field,v){
+  year=String(year);
+  jdata[year]=jdata[year]||{};
+  const r=jdata[year][id]=jdata[year][id]||{};
+  if(v===''||v===false||v==null) delete r[field]; else r[field]=v;
+  if(!Object.keys(r).length) delete jdata[year][id];
+  if(!Object.keys(jdata[year]).length) delete jdata[year];
+  persistJ();
+}
+function hasOutside(p){ return !p || p.outside!==false; } // 未設定は「あり」扱い（郵送漏れを防ぐ）
+/* 日付（'YYYY-MM-DD'）の計算 */
+function parseYMD(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+function toYMD(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function addDays(s,n){ const d=parseYMD(s); d.setDate(d.getDate()+n); return toYMD(d); }
+function daysFromToday(s){ return Math.round((parseYMD(s)-parseYMD(todayYMD()))/86400000); }
+function isOffDay(s){ const w=parseYMD(s).getDay(); return w===0||w===6||!!HOLIDAYS[s]; }
+function md(s){ const d=parseYMD(s); return (d.getMonth()+1)+'/'+d.getDate(); }
+function fmtMD(s){ if(!s) return ''; return md(s)+'('+'日月火水木金土'[parseYMD(s).getDay()]+(HOLIDAYS[s]?'・祝':'')+')'; }
+/* 期限：{base, byS(総会日で計算中), deliver(交付期限), mail(郵送発送期限・外部なしは null)} */
+function jDeadlines(r,p){
+  const base=r.setsumeiDate||r.soukaiDate; if(!base) return null;
+  const deliver=addDays(base,-(JUSETSU_GAP+1));
+  let mail=null;
+  if(hasOutside(p)){ mail=addDays(deliver,-1); while(isOffDay(mail)) mail=addDays(mail,-1); }
+  return {base, byS:!r.setsumeiDate, deliver, mail};
+}
+function jDone(r,p){ return !!r.done || (!!r.postedDate && (!hasOutside(p) || !!r.mailedDate)); }
+/* 未完了で次に迫っている期限 {label, date, left} */
+function jNext(r,p){
+  if(r.none || jDone(r,p)) return null;
+  const dl=jDeadlines(r,p); if(!dl) return null;
+  if(dl.mail && !r.mailedDate) return {label:'郵送〆',date:dl.mail,left:daysFromToday(dl.mail)};
+  if(!r.postedDate) return {label:'投函〆',date:dl.deliver,left:daysFromToday(dl.deliver)};
+  return null;
+}
+function urgency(left){ return left<0?'over':left<=3?'red':left<=7?'yel':''; }
+function leftText(left){ return left<0?(-left)+'日超過':left===0?'今日まで':'あと'+left+'日'; }
+function leftBadge(left){
+  const u=urgency(left);
+  return `<span class="jbadge ${u==='over'||u==='red'?'ng':u==='yel'?'yel':'wait'}">${leftText(left)}</span>`;
+}
+/* 実際の日付が期限内か */
+function judgeBadge(actual,deadline){
+  if(!actual||!deadline) return '';
+  if(actual<=deadline) return '<span class="jbadge ok">遵守</span>';
+  return `<span class="jbadge ng">期限超過 ${daysBetween(deadline,actual)}日遅れ</span>`;
+}
+function daysBetween(a,b){ return Math.round((parseYMD(b)-parseYMD(a))/86400000); }
+function jDoneLabel(r){
+  const d=[r.postedDate,r.mailedDate].filter(Boolean).sort().pop();
+  return d?md(d):'';
+}
+
+/* 日程入力欄（総会モーダルと重説モーダルで共用） */
+function jDatesHtml(year,id,setFn,sameFn){
+  const r=jRec(year,id);
+  return `<div class="jf-sec"><h4>日程（${year}年）</h4>
+    <div class="jf-row"><label>総会開催日</label>
+      <input type="date" value="${esc(r.soukaiDate||'')}" onchange="${setFn}('soukaiDate',this.value)"></div>
+    <div class="jf-row"><label>重要事項説明会日</label>
+      <input type="date" value="${esc(r.setsumeiDate||'')}" onchange="${setFn}('setsumeiDate',this.value)">
+      <button class="btn btn-sm btn-ghost" onclick="${sameFn}()">総会と同日</button></div>
+    <div class="jf-note">日付が決まったら入力してください（後からでも入力・変更できます）。${
+      r.setsumeiDate?'':'説明会日が未入力の間は、総会開催日で期限を計算します。'}</div></div>`;
+}
+/* 総会モーダルからの日程入力 */
+function sDateSet(field,v){ if(!subCtx) return; setJ(curYear,subCtx.id,field,v); renderSub(); }
+function sSameAsSoukai(){
+  if(!subCtx) return;
+  const r=jRec(String(curYear),subCtx.id);
+  if(!r.soukaiDate){ alert('先に総会開催日を入力してください'); return; }
+  sDateSet('setsumeiDate',r.soukaiDate);
+}
+
+/* ----- 重説モーダル ----- */
+let jCtx=null; // {id, year}
+function openJ(id,year){
+  jCtx={id, year:String(year)};
+  document.getElementById('j-modal').style.display='flex';
+  renderJ();
+}
+function closeJ(){
+  document.getElementById('j-modal').style.display='none';
+  jCtx=null; refreshJ();
+}
+function refreshJ(){ renderSched(); renderJBanner(); renderJTable(); renderCal(); }
+function jSet(field,v){ if(!jCtx) return; setJ(jCtx.year,jCtx.id,field,v); renderJ(); }
+function jSameAsSoukai(){
+  const r=jRec(jCtx.year,jCtx.id);
+  if(!r.soukaiDate){ alert('先に総会開催日を入力してください'); return; }
+  jSet('setsumeiDate',r.soukaiDate);
+}
+function jSetOutside(on){
+  const p=props.find(x=>pid(x)===jCtx.id); if(!p) return;
+  p.outside=on; persist(); renderList(); renderJ();
+}
+function renderJ(){
+  if(!jCtx) return;
+  const {id,year}=jCtx, p=props.find(x=>pid(x)===id), r=jRec(year,id), out=hasOutside(p);
+  const dl=r.none?null:jDeadlines(r,p), done=jDone(r,p), nx=jNext(r,p);
+  document.getElementById('j-title').textContent=propName(id);
+  document.getElementById('j-meta').textContent=year+'年 ／ 重要事項説明 '+
+    (r.none?'（この年は重説なし）':done?'（完了）':nx?'（'+nx.label+' '+fmtMD(nx.date)+'・'+leftText(nx.left)+'）':'');
+  let h=jDatesHtml(year,id,'jSet','jSameAsSoukai');
+  h+=`<div class="jf-sec"><h4>設定</h4>
+    <label class="jf-chk"><input type="checkbox" ${r.none?'checked':''} onchange="jSet('none',this.checked)">この年は重説なし</label>
+    <label class="jf-chk"><input type="checkbox" ${out?'checked':''} onchange="jSetOutside(this.checked)">外部区分所有者あり（郵送する）</label>
+    <div class="jf-note">外部区分所有者の有無は物件ごとの設定で、全ての年に共通です。</div></div>`;
+  if(!r.none){
+    h+=`<div class="jf-sec"><h4>期限</h4>`;
+    if(!dl){
+      h+=`<div class="jf-note">総会開催日か重要事項説明会日を入力すると、期限を自動で計算します。</div>`;
+    }else{
+      h+=`<div class="jdl"><span>${dl.byS?'総会日（説明会日として計算）':'重要事項説明会日'}</span><b>${fmtMD(dl.base)}</b></div>
+        <div class="jdl"><span>交付期限（投函・到着）</span><span><b>${fmtMD(dl.deliver)}</b> ${
+          r.postedDate?judgeBadge(r.postedDate,dl.deliver):leftBadge(daysFromToday(dl.deliver))}</span></div>`;
+      h+= dl.mail
+        ? `<div class="jdl"><span>郵送発送期限</span><span><b>${fmtMD(dl.mail)}</b> ${
+            r.mailedDate?judgeBadge(r.mailedDate,dl.mail):leftBadge(daysFromToday(dl.mail))}</span></div>`
+        : `<div class="jdl"><span>郵送発送期限</span><span class="jbadge none">外部区分所有者なし・郵送不要</span></div>`;
+    }
+    h+=`</div><div class="jf-sec"><h4>記録</h4>
+      <label class="jf-chk"><input type="checkbox" ${r.printed?'checked':''} onchange="jSet('printed',this.checked)">重説資料 印刷依頼済み</label>
+      <div class="jf-row"><label>投函日（在住者）</label>
+        <input type="date" value="${esc(r.postedDate||'')}" onchange="jSet('postedDate',this.value)">
+        ${dl?judgeBadge(r.postedDate,dl.deliver):''}</div>`;
+    if(out){
+      h+=`<div class="jf-row"><label>郵送発送日（外部）</label>
+          <input type="date" value="${esc(r.mailedDate||'')}" onchange="jSet('mailedDate',this.value)">
+          ${dl?judgeBadge(r.mailedDate,dl.mail):''}</div>
+        <div class="jf-row"><label>郵送方法</label>
+          <select onchange="jSet('mailMethod',this.value)"><option value="">—</option>${
+            MAIL_METHODS.map(m=>`<option${r.mailMethod===m?' selected':''}>${m}</option>`).join('')}</select></div>`;
+    }
+    h+=`<div class="jf-note">${out?'投函日と郵送発送日':'投函日'}を入力すると「重説完了」になります。</div>`;
+    if(r.done) h+=`<div class="jf-row"><span class="jbadge wait">以前の記録または全選択で完了扱い</span>
+      <button class="btn btn-sm btn-ghost" onclick="jSet('done',false)">完了扱いを取り消す</button></div>`;
+    h+=`</div>`;
+  }
+  document.getElementById('j-body-modal').innerHTML=h;
+}
+
+/* ----- 上部のお知らせ（期限が近い・超過・総会日未入力） ----- */
+function jAlerts(){
+  const list=[], now=parseYMD(todayYMD()), ty=now.getFullYear(), tm=now.getMonth()+1;
+  props.forEach(p=>{
+    if(p.show===false) return;
+    const id=pid(p);
+    for(const y in jdata){
+      const r=jdata[y][id]; if(!r) continue;
+      const nx=jNext(r,p);
+      if(nx && nx.left<=JUSETSU_WARN_DAYS && nx.left>=-JUSETSU_OVER_DAYS)
+        list.push({u:urgency(nx.left), tag:nx.label+' '+fmtMD(nx.date), sub:leftText(nx.left), name:p.name, id, year:y, sort:nx.left});
+    }
+    const m=+p.meeting; if(!m) return;
+    for(const y of [ty,ty+1]){
+      const diff=(y-ty)*12+(m-tm); if(diff<0||diff>2) continue;
+      const r=jRec(String(y),id);
+      if(!r.none && !jDone(r,p) && !r.soukaiDate && !r.setsumeiDate)
+        list.push({u:'info', tag:'総会日未入力', sub:y+'年'+m+'月の総会', name:p.name, id, year:String(y), sort:1000+diff});
+    }
+  });
+  return list.sort((a,b)=>a.sort-b.sort);
+}
+function renderJBanner(){
+  const el=document.getElementById('jbanner'); if(!el) return;
+  const list=jAlerts();
+  if(!list.length){ el.innerHTML=''; return; }
+  el.innerHTML=`<div class="jbanner"><h3>重要事項説明：期限が近い物件・日程未入力（${list.length}件）</h3><div class="jb-list">${
+    list.map(a=>`<div class="jb-item ${a.u==='over'?'over':''}" onclick="openJ('${jsq(a.id)}','${a.year}')">
+      <span class="jbadge ${a.u==='over'||a.u==='red'?'ng':a.u==='yel'?'yel':'wait'}">${esc(a.tag)}</span>
+      <span class="jb-name">${esc(a.name)}</span><span class="jb-sub">${esc(a.sub)}</span></div>`).join('')}</div></div>`;
+}
+
+/* ----- 重説管理（年間一覧） ----- */
+function renderJTable(){
+  const lbl=document.getElementById('j-year-label'); if(lbl) lbl.textContent=curYear+'年';
+  const body=document.getElementById('j-body'); if(!body) return;
+  const y=String(curYear), shown=props.filter(p=>p.show!==false);
+  if(!shown.length){ body.innerHTML='<tr><td colspan="10" class="muted" style="padding:24px">マンションを登録すると表示されます</td></tr>'; return; }
+  body.innerHTML=shown.map((p,i)=>{
+    const id=pid(p), r=jRec(y,id), out=hasOutside(p), dl=r.none?null:jDeadlines(r,p), nx=jNext(r,p);
+    const state = r.none ? '<span class="jbadge none">重説なし</span>'
+      : jDone(r,p) ? '<span class="jbadge ok">完了</span>'
+      : nx ? `<span class="jbadge ${urgency(nx.left)==='over'||urgency(nx.left)==='red'?'ng':urgency(nx.left)==='yel'?'yel':'wait'}">${nx.label} ${leftText(nx.left)}</span>`
+      : `<span class="jbadge wait">日程未入力（総会${p.meeting||'—'}月）</span>`;
+    const dash='—';
+    return `<tr onclick="openJ('${jsq(id)}','${y}')">
+      <td>${i+1}</td><td style="text-align:left">${esc(p.name)}</td>
+      <td>${r.soukaiDate?fmtMD(r.soukaiDate):dash}</td>
+      <td>${r.setsumeiDate?fmtMD(r.setsumeiDate):(r.soukaiDate?'（総会と同日）':dash)}</td>
+      <td>${dl?'<b>'+fmtMD(dl.deliver)+'</b>':dash}</td>
+      <td>${r.postedDate?fmtMD(r.postedDate)+' '+(dl?judgeBadge(r.postedDate,dl.deliver):''):dash}</td>
+      <td>${out?'あり':'なし'}</td>
+      <td>${!out?'不要':dl?'<b>'+fmtMD(dl.mail)+'</b>':dash}</td>
+      <td>${!out?dash:r.mailedDate?fmtMD(r.mailedDate)+' '+(dl?judgeBadge(r.mailedDate,dl.mail):'')+(r.mailMethod?' '+esc(r.mailMethod):''):dash}</td>
+      <td>${state}</td></tr>`;
+  }).join('');
+}
+
+/* ----- カレンダーに載せる日程・期限 ----- */
+function jEventsByDate(){
+  const map={}, add=(ds,o)=>(map[ds]=map[ds]||[]).push(o);
+  props.forEach(p=>{
+    if(p.show===false) return;
+    const id=pid(p);
+    for(const y in jdata){
+      const r=jdata[y][id]; if(!r) continue;
+      if(r.soukaiDate) add(r.soukaiDate,{cls:'jev-s',t:'総会',id,y});
+      if(r.setsumeiDate && r.setsumeiDate!==r.soukaiDate) add(r.setsumeiDate,{cls:'jev-s',t:'重説 説明会',id,y});
+      if(r.none) continue;
+      const dl=jDeadlines(r,p); if(!dl) continue;
+      const done=jDone(r,p);
+      if(dl.mail){ const d=done||!!r.mailedDate; add(dl.mail,{cls:'jev',t:'重説 郵送〆',id,y,done:d,near:!d&&daysFromToday(dl.mail)<=3}); }
+      const d=done||!!r.postedDate;
+      add(dl.deliver,{cls:'jev',t:'重説 投函〆',id,y,done:d,near:!d&&daysFromToday(dl.deliver)<=3});
+    }
+  });
+  return map;
+}
+
 /* ===== 段階チェック（選択中の年スコープ） ===== */
 function cycleStage(id, key){
   const t=TASKS.find(x=>x.key===key); if(!t||t.noCheck) return;
   if(t.sub){ openSub(id,key); return; }
+  if(t.jusetsu){ openJ(id,curYear); return; }
   const yc=yearChecks();
   let idx=(yc[id]&&yc[id][key])||0;
   idx=(idx+1)%t.stages.length;
@@ -717,13 +1048,16 @@ function cycleStage(id, key){
 function changeYear(delta){
   curYear+=delta; localStorage.setItem(YEARSEL,curYear);
   document.getElementById('year-label').textContent=curYear+'年';
-  renderSched();
+  renderSched(); renderJTable();
 }
 function resetChecks(){
-  if(!confirm(curYear+'年の進捗チェックをすべて解除します。よろしいですか？')) return;
+  if(!confirm(curYear+'年の進捗チェックをすべて解除します。\n（重説の投函日・発送日などの記録も解除します。総会日・説明会日は残ります）\nよろしいですか？')) return;
   delete checks[String(curYear)]; persistChecks();
   delete doneDates[String(curYear)]; localStorage.setItem(DONEDATES, JSON.stringify(doneDates));
-  renderSched();
+  const y=String(curYear);
+  for(const id in (jdata[y]||{}))
+    ['printed','postedDate','mailedDate','mailMethod','done'].forEach(f=>setJ(y,id,f,''));
+  refreshJ();
 }
 
 function selectAllChecks(){
@@ -734,13 +1068,14 @@ function selectAllChecks(){
     const id=pid(p);
     TASKS.forEach(t=>{
       if(t.noCheck || !baseMonth(p,t.base)) return;
+      if(t.jusetsu){ if(!jRec(String(curYear),id).none) setJ(curYear,id,'done',true); return; }
       yc[id]=yc[id]||{};
       if(t.sub) yc[id][subKey(t.key)]=t.sub.map(()=>true);
       else if(t.stages) yc[id][t.key]=t.stages.length-1;
       setDoneDate(id, t.key, true);
     });
   });
-  persistChecks(); renderSched();
+  persistChecks(); refreshJ();
 }
 
 /* ===== 月の列の表示・非表示 ===== */
@@ -782,7 +1117,7 @@ function fillCodeList(){
     MASTER.map(m=>`<option value="${esc(m.code)}">${esc(m.name)}</option>`).join('');
 }
 function autofillByCode(){
-  const code=val('f-code');
+  const code=halfWidth(val('f-code'));
   const m=MASTER.find(x=>x.code===code);
   if(!m) return; // 該当なし＝手入力のまま
   setv('f-name',m.name); setv('f-units',m.units);
@@ -792,22 +1127,28 @@ function autofillByCode(){
 /* ===== 物件 保存/編集/削除 ===== */
 function val(id){ return document.getElementById(id).value.trim(); }
 function setv(id,v){ document.getElementById(id).value=v||''; }
+function halfWidth(s){ return s.normalize('NFKC'); } // 全角数字→半角
 function saveProp(){
-  const rec={code:val('f-code'),name:val('f-name'),units:val('f-units'),
-    settle:val('f-settle'),meeting:val('f-meeting'),expire:val('f-expire')};
+  // 登録済み物件の編集時はコードを変えない（チェック記録がコードに紐づくため）
+  const rec={code:editIdx>=0?val('f-code'):halfWidth(val('f-code')),name:val('f-name'),units:val('f-units'),
+    settle:val('f-settle'),meeting:val('f-meeting'),expire:val('f-expire'),
+    outside:val('f-outside')!=='0'};
   if(!rec.name){ alert('マンション名を入力してください'); return; }
   if(!rec.settle||!rec.meeting){ alert('決算月と総会開催月を選択してください'); return; }
-  if(editIdx>=0){ props[editIdx]=rec; editIdx=-1; } else { props.push(rec); }
-  persist(); resetForm(); renderList(); renderSched(); renderTodos();
+  // 編集時は「反映」など入力欄に無い設定を引き継ぐ
+  if(editIdx>=0){ props[editIdx]=Object.assign({},props[editIdx],rec); editIdx=-1; } else { props.push(rec); }
+  persist(); resetForm(); renderList(); renderTodos(); refreshJ();
 }
 function resetForm(){
   ['f-code','f-name','f-units','f-settle','f-meeting','f-expire'].forEach(id=>setv(id,''));
+  setv('f-outside','1');
   editIdx=-1; document.getElementById('form-title').textContent='マンション情報を登録';
 }
 function editProp(i){
   const p=props[i];
   setv('f-code',p.code); setv('f-name',p.name); setv('f-units',p.units);
   setv('f-settle',p.settle); setv('f-meeting',p.meeting); setv('f-expire',p.expire);
+  setv('f-outside',hasOutside(p)?'1':'0');
   editIdx=i; document.getElementById('form-title').textContent='マンション情報を編集';
   show('input'); window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -829,7 +1170,7 @@ function moveProp(i,dir){
 /* ===== 一覧描画 ===== */
 function renderList(){
   const b=document.getElementById('list-body');
-  if(!props.length){ b.innerHTML='<tr><td colspan="9" class="muted" style="padding:24px">未登録です</td></tr>'; return; }
+  if(!props.length){ b.innerHTML='<tr><td colspan="10" class="muted" style="padding:24px">未登録です</td></tr>'; return; }
   b.innerHTML=props.map((p,i)=>`
     <tr>
       <td>${i+1}</td>
@@ -837,6 +1178,7 @@ function renderList(){
       <td>${esc(p.code)}</td><td style="text-align:left">${esc(p.name)}</td>
       <td>${esc(p.units)}</td><td>${p.settle?p.settle+'月':'—'}</td>
       <td>${p.meeting?p.meeting+'月':'—'}</td><td>${p.expire?p.expire+'月':'—'}</td>
+      <td>${hasOutside(p)?'あり':'なし'}</td>
       <td>
         <button class="btn btn-sm btn-edit" onclick="editProp(${i})">編集</button>
         <button class="btn btn-sm btn-del" onclick="delProp(${i})">削除</button>
@@ -886,7 +1228,30 @@ function renderSched(){
         if(st.done===0){ cls=''; style=`background:${hex2bg(t.color)};color:${t.color};border:1px solid ${hex2bd(t.color)}`; mark='□'; }
         else if(st.all){ cls='done'; style=`background:${t.color};border:1px solid ${t.color}`; const dt=doneDateLabel(id,t.key); mark=dt?'✓<span class="dt">'+dt+'</span>':'✓'; }
         else { cls='prog'; style=`background:${hex2mid(t.color)};color:${t.color};border:1px solid ${t.color}`; mark=st.done+'/'+st.n; }
+        // 総会日が入力済みなら日付も表示
+        const sd=t.key==='soukai'&&!st.all&&jRec(String(curYear),id).soukaiDate;
+        if(sd) mark+='<span class="dt">'+md(sd)+'</span>';
         return `<div class="chk ${cls}" style="${style}" onclick="openSub('${jsq(id)}','${t.key}')">`+
+          `<span class="nm">${label}</span><span class="mk">${mark}</span></div>`;
+      }
+      if(t.jusetsu){
+        const r=jRec(String(curYear),id);
+        let cls='jmk', style=`background:${hex2bg(t.color)};color:${t.color};border:1px solid ${hex2bd(t.color)}`,
+            label=t.stages[0], mark='<span class="jd">日程未入力</span>';
+        if(r.none){ cls='j-none'; label='重説なし'; mark='—'; }
+        else if(jDone(r,p)){
+          cls='done'; style=`background:${t.color};border:1px solid ${t.color}`; label=t.stages[t.stages.length-1];
+          const dt=jDoneLabel(r)||doneDateLabel(id,t.key); mark=dt?'✓<span class="dt">'+dt+'</span>':'✓';
+        }else{
+          const nx=jNext(r,p);
+          if(nx){
+            const u=urgency(nx.left);
+            if(u) cls+=' j-'+u;
+            else if(r.printed||r.postedDate||r.mailedDate){ cls+=' prog'; style=`background:${hex2mid(t.color)};color:${t.color};border:1px solid ${t.color}`; }
+            mark=`<span class="jd">${nx.label}${md(nx.date)}</span>`;
+          }
+        }
+        return `<div class="chk ${cls}" style="${style}" onclick="openJ('${jsq(id)}','${curYear}')">`+
           `<span class="nm">${label}</span><span class="mk">${mark}</span></div>`;
       }
       const idx=cdone[t.key]||0, last=t.stages.length-1, label=t.stages[Math.min(idx,last)];
@@ -1026,6 +1391,13 @@ const HOLIDAYS={
   '2027-05-05':'こどもの日','2027-07-19':'海の日','2027-08-11':'山の日',
   '2027-09-20':'敬老の日','2027-09-23':'秋分の日','2027-10-11':'スポーツの日',
   '2027-11-03':'文化の日','2027-11-23':'勤労感謝の日',
+  // 2028（春分・秋分は計算による予定日）
+  '2028-01-01':'元日','2028-01-10':'成人の日','2028-02-11':'建国記念の日',
+  '2028-02-23':'天皇誕生日','2028-03-20':'春分の日','2028-04-29':'昭和の日',
+  '2028-05-03':'憲法記念日','2028-05-04':'みどりの日','2028-05-05':'こどもの日',
+  '2028-07-17':'海の日','2028-08-11':'山の日','2028-09-18':'敬老の日',
+  '2028-09-22':'秋分の日','2028-10-09':'スポーツの日','2028-11-03':'文化の日',
+  '2028-11-23':'勤労感謝の日',
 };
 
 /* ===== やること カレンダー ===== */
@@ -1051,7 +1423,7 @@ function renderCal(){
   const lbl=document.getElementById('cal-label'); if(lbl) lbl.textContent=calYear+'年 '+calMonth+'月';
   const startDow=new Date(calYear,calMonth-1,1).getDay();
   const days=new Date(calYear,calMonth,0).getDate();
-  const map=todosByDate();
+  const map=todosByDate(), jmap=jEventsByDate();
   const n=new Date();
   const todayStr=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
   let cells='';
@@ -1063,7 +1435,9 @@ function renderCal(){
     const dcls=hol?'hol':(dow===0?'sun':dow===6?'sat':'');
     const holLbl=hol?`<span class="cal-hol">${esc(hol)}</span>`:'';
     const items=(map[ds]||[]).slice().sort((a,b)=>(PRI[a.it.pri].order-PRI[b.it.pri].order));
-    const ev=items.map(({id,it})=>
+    const jev=(jmap[ds]||[]).map(e=>
+      `<div class="cal-ev ${e.cls}${e.done?' done':''}${e.near?' near':''}" onclick="openJ('${jsq(e.id)}','${e.y}')">${esc(e.t)}<span class="cev-prop">${esc(propName(e.id))}</span></div>`).join('');
+    const ev=jev+items.map(({id,it})=>
       `<div class="cal-ev pri-${it.pri} ${it.done?'done':''}">${esc(it.t)}<span class="cev-prop">${esc(propName(id))}</span></div>`).join('');
     cells+=`<div class="cal-cell ${ds===todayStr?'today':''} ${hol?'is-hol':''}"><div class="cal-d ${dcls}">${d}</div>${holLbl}${ev}</div>`;
   }
@@ -1094,7 +1468,8 @@ function renderLegend(){
 function renderRules(){
   document.getElementById('rule-body').innerHTML=TASKS.map((t,i)=>{
     const flow=t.noCheck?'（チェックなし・表記のみ）'
-      :t.sub?'タップで内側チェックリスト：'+t.sub.map((s,n)=>(n+1)+'.'+s.t).join('／')+' → 全てチェックで'+t.stages[t.stages.length-1]
+      :t.sub?'タップで総会日・説明会日の入力と内側チェックリスト：'+t.sub.map((s,n)=>(n+1)+'.'+s.t).join('／')+' → 全てチェックで'+t.stages[t.stages.length-1]
+      :t.jusetsu?'タップで日程入力 → 交付期限（説明会日の8日前）・郵送発送期限（その前日、土日祝なら前の平日）を自動計算 → 投函日'+'・郵送発送日を記録で'+t.stages[t.stages.length-1]
       :t.stages.join(' → ');
     return `<tr><td>${i+1}</td>
       <td><span class="chk" style="display:inline-flex;background:${hex2bg(t.color)};color:${t.color};border:1px solid ${hex2bd(t.color)};min-height:auto;padding:2px 8px">${taskName(t)}</span>
@@ -1105,13 +1480,14 @@ function renderRules(){
 
 /* ===== タブ ===== */
 function show(p){
-  ['input','sched','todo','cal','rule'].forEach(x=>{
+  ['input','sched','todo','cal','jusetsu','rule'].forEach(x=>{
     document.getElementById('page-'+x).style.display = x===p?'block':'none';
     document.getElementById('tab-'+x).classList.toggle('active', x===p);
   });
   if(p==='sched') renderSched();
   if(p==='todo') renderTodos();
   if(p==='cal') renderCal();
+  if(p==='jusetsu') renderJTable();
 }
 
 function esc(s){ return (s==null?'':String(s)).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
@@ -1125,6 +1501,7 @@ function jsq(s){ return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
     const b=document.getElementById('btn-dark'); if(b)b.textContent='☀ ライト'; }
   loadMasterFromStorage(); updateMasterStatus();
   fillMonthSelects(); fillCodeList(); renderList(); renderLegend(); renderRules(); renderSched(); renderTodos(); renderCal();
+  renderJBanner(); renderJTable();
   show('sched'); // 起動時はタスク管理表を開く
 })();
 </script>
